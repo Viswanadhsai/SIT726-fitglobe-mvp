@@ -1,0 +1,155 @@
+{
+  "project_name": "FitGlobe",
+  "theme": "dark",
+  "archetype": "Archetype 2: The Performance Pro (Mixed with Archetype 7: Electric Neon accents)",
+  "colors": {
+    "background": "#0B0E14",
+    "surface": "#151A23",
+    "surface_elevated": "#1E2532",
+    "primary": "#39FF14",
+    "primary_glow": "rgba(57, 255, 20, 0.5)",
+    "secondary": "#00BFFF",
+    "secondary_glow": "rgba(0, 191, 255, 0.5)",
+    "text_primary": "#FFFFFF",
+    "text_secondary": "#94A3B8",
+    "text_muted": "#475569",
+    "border": "#272E3F",
+    "error": "#FF3B30",
+    "success": "#39FF14",
+    "icon_bg_green": "rgba(57, 255, 20, 0.15)",
+    "icon_bg_blue": "rgba(0, 191, 255, 0.15)"
+  },
+  "typography": {
+    "fonts": {
+      "headings": "Outfit, sans-serif",
+      "body": "DM Sans, sans-serif"
+    },
+    "sizes": {
+      "h1": "text-4xl font-black tracking-tight",
+      "h2": "text-2xl font-bold tracking-tight",
+      "h3": "text-xl font-semibold",
+      "h4": "text-lg font-medium",
+      "body": "text-base font-normal",
+      "small": "text-sm text-secondary",
+      "tiny": "text-xs font-medium uppercase tracking-widest"
+    }
+  },
+  "spacing_and_layout": {
+    "screen_padding": "p-5",
+    "card_padding": "p-5",
+    "border_radius": {
+      "card": "rounded-3xl",
+      "button": "rounded-full",
+      "icon_container": "rounded-full"
+    },
+    "gap": "gap-4"
+  },
+  "components": {
+    "progress_ring": {
+      "style": "circular",
+      "thickness": "thick",
+      "hydration_color": "#00BFFF",
+      "routine_color": "#39FF14",
+      "background_track": "#1E2532",
+      "cap": "round"
+    },
+    "cards": {
+      "background": "surface",
+      "border": "1px solid border",
+      "shadow": "none",
+      "radius": "rounded-3xl"
+    },
+    "buttons": {
+      "primary": "bg-primary text-background rounded-full font-bold shadow-[0_0_15px_rgba(57,255,20,0.4)]",
+      "secondary": "bg-surface_elevated text-primary rounded-full font-semibold border border-primary/30",
+      "icon_quick_action": "rounded-full p-4 flex flex-col items-center justify-center gap-2"
+    },
+    "bottom_navigation": {
+      "background": "surface",
+      "border_top": "1px solid border",
+      "active_icon_color": "primary",
+      "inactive_icon_color": "text_secondary",
+      "style": "floating or solid bottom with safe area padding"
+    },
+    "list_items": {
+      "layout": "row, flex-start, items-center",
+      "icon_container": "rounded-full bg-icon_bg_green text-primary p-3",
+      "action_trailing": "Checkmark circle or chevron"
+    }
+  },
+  "screens": {
+    "Screen_1_Home_Dashboard": {
+      "elements": [
+        "Personal greeting (Header)",
+        "Hydration progress ring (Hero metric 1)",
+        "Today's completion summary (Hero metric 2)",
+        "Quick action buttons (Add Water, Add Routine) - row layout",
+        "Today's routines list (Card list with icons)",
+        "Bottom navigation bar"
+      ]
+    },
+    "Screen_2_Hydration_Tracker": {
+      "elements": [
+        "Daily hydration goal header",
+        "Current intake progress ring (Blue accent, very prominent)",
+        "Quick add buttons grid (250ml, 500ml, 750ml, 1L, Custom) - distinct pill or circular shapes",
+        "Hydration history list with timestamps",
+        "Hydration insights & daily streak (Small stat cards)"
+      ]
+    },
+    "Screen_3_Routine_Builder": {
+      "elements": [
+        "Tabs (My Routine, Templates, Favorites)",
+        "Routine overview stats row",
+        "Create new routine button (Primary prominent)",
+        "Today's routine list (List items with icons, time, duration, description, checkmark)",
+        "Completion summary section",
+        "Add habit section/button"
+      ]
+    },
+    "Screen_4_Notifications_Reminders": {
+      "elements": [
+        "Tabs (All, Reminders)",
+        "Reminder list (Icon in colored circle, title, description, scheduled time)",
+        "Stay Consistent motivational reminder card (Neon highlight)",
+        "Toggle switches for reminder activation"
+      ]
+    },
+    "Screen_5_Analytics": {
+      "elements": [
+        "Weekly summary metrics grid",
+        "Water intake bar/line graph",
+        "Routine completion overview (Donut chart or progress bars)",
+        "Most consistent habit highlight card",
+        "Motivational message text",
+        "Overall progress indicator"
+      ]
+    },
+    "Screen_6_Profile": {
+      "elements": [
+        "User profile image (Avatar)",
+        "User info (Name, joining date)",
+        "Progress summary stats (Total workouts, total water)",
+        "Settings menu list (Chevron right icons)",
+        "Logout button (Destructive/Red text)"
+      ]
+    }
+  },
+  "media": {
+    "image_urls": [
+      {
+        "url": "https://images.unsplash.com/photo-1550345332-09e3ac987658?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHwxfHxmaXRuZXNzJTIwYXRobGV0ZSUyMHBvcnRyYWl0fGVufDB8fHx8MTc3OTE5NzM4Mnww&ixlib=rb-4.1.0&q=85",
+        "category": "Profile Avatar",
+        "description": "User profile avatar for Screen 6"
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "This is a React Native Expo application. Adapt tailwind classes (if using NativeWind) or convert to StyleSheet appropriately.",
+    "MUST use 'testID' on all interactive elements (buttons, list items, toggles). Example: testID='home-add-water-button' (in React Native).",
+    "Strictly follow the dark navy/black background with neon green and blue accents.",
+    "Icons must be placed inside circular backgrounds with low opacity of the accent color (e.g., bg-green-500/15 with text-green-500).",
+    "Progress rings are central to the UI. Implement using SVG (react-native-svg) or equivalent.",
+    "Use Phosphor or Lucide icons."
+  ]
+}
