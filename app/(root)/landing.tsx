@@ -12,16 +12,15 @@ export default function LandingScreen() {
     return (
         <View style={[styles.container, { paddingTop: insets.top }]}>
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-                {/* Top bar with logo + auth actions */}
                 <View style={styles.navbar}>
                     <Text style={styles.logo}>FitGlobe</Text>
                     <View style={styles.navActions}>
-                        <TouchableOpacity onPress={() => router.push('/login')}>
+                        <TouchableOpacity onPress={() => router.push('/(root)/login')}>
                             <Text style={styles.navLink}>Login</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
                             style={styles.navPrimaryBtn}
-                            onPress={() => router.push('/register')}
+                            onPress={() => router.push('/(root)/register')}
                             activeOpacity={0.8}
                         >
                             <Text style={styles.navPrimaryText}>Register</Text>
@@ -29,7 +28,6 @@ export default function LandingScreen() {
                     </View>
                 </View>
 
-                {/* Hero */}
                 <View style={styles.hero}>
                     <Text style={styles.heroTitle}>Hydrate Better, Build Better Habits</Text>
                     <Text style={styles.heroSubtitle}>
@@ -37,14 +35,13 @@ export default function LandingScreen() {
                     </Text>
                     <TouchableOpacity
                         style={styles.ctaBtn}
-                        onPress={() => router.push('/login')}
+                        onPress={() => router.push('/(root)/login')}
                         activeOpacity={0.85}
                     >
                         <Text style={styles.ctaText}>Get Started – Login</Text>
                     </TouchableOpacity>
                 </View>
 
-                {/* Feature grid */}
                 <View style={styles.section}>
                     <Text style={styles.sectionTitle}>What you can do with FitGlobe</Text>
                     <Text style={styles.sectionSubtitle}>
@@ -94,7 +91,6 @@ export default function LandingScreen() {
                     </View>
                 </View>
 
-                {/* Bottom CTA */}
                 <View style={styles.bottomSection}>
                     <Text style={styles.bottomTitle}>Ready to start?</Text>
                     <Text style={styles.bottomSubtitle}>
@@ -103,14 +99,14 @@ export default function LandingScreen() {
                     <View style={styles.bottomActions}>
                         <TouchableOpacity
                             style={styles.bottomSecondaryBtn}
-                            onPress={() => router.push('/login')}
+                            onPress={() => router.push('/(root)/login')}
                             activeOpacity={0.85}
                         >
                             <Text style={styles.bottomSecondaryText}>Login</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
                             style={styles.bottomPrimaryBtn}
-                            onPress={() => router.push('/register')}
+                            onPress={() => router.push('/(root)/register')}
                             activeOpacity={0.85}
                         >
                             <Text style={styles.bottomPrimaryText}>Register</Text>
@@ -127,7 +123,6 @@ export default function LandingScreen() {
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: Colors.background },
     scrollContent: { paddingHorizontal: 16, paddingBottom: 24 },
-
     navbar: {
         flexDirection: 'row',
         justifyContent: 'space-between',
@@ -154,7 +149,6 @@ const styles = StyleSheet.create({
         paddingVertical: 8,
     },
     navPrimaryText: { fontSize: 14, fontWeight: '700', color: Colors.background },
-
     hero: {
         marginTop: 24,
         marginBottom: 32,
@@ -174,11 +168,9 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     ctaText: { fontSize: 15, fontWeight: '800', color: Colors.background },
-
     section: { marginBottom: 28 },
     sectionTitle: { fontSize: 20, fontWeight: '800', color: Colors.textPrimary, marginBottom: 6 },
     sectionSubtitle: { fontSize: 13, color: Colors.textSecondary, marginBottom: 16 },
-
     featuresGrid: { gap: 12 },
     featureCard: {
         backgroundColor: Colors.surface,
@@ -197,7 +189,6 @@ const styles = StyleSheet.create({
     },
     featureTitle: { fontSize: 15, fontWeight: '700', color: Colors.textPrimary, marginBottom: 4 },
     featureText: { fontSize: 12, color: Colors.textSecondary, lineHeight: 18 },
-
     bottomSection: {
         marginTop: 8,
         padding: 18,
@@ -226,7 +217,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     bottomPrimaryText: { fontSize: 14, fontWeight: '700', color: Colors.background },
-
     footerText: {
         marginTop: 16,
         fontSize: 11,

@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import {
+    View,
+    Text,
+    StyleSheet,
+    ScrollView,
+    TouchableOpacity,
+    TextInput,
+    Alert,
+    KeyboardAvoidingView,
+    Platform,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -33,6 +43,7 @@ export default function CreateRoutineScreen() {
             Alert.alert('Required', 'Please enter a routine name.');
             return;
         }
+
         if (!time.trim()) {
             Alert.alert('Required', 'Please enter a time (e.g., 7:00 AM).');
             return;
@@ -48,7 +59,7 @@ export default function CreateRoutineScreen() {
             active: true,
         });
 
-        router.back();
+        router.replace('/(tabs)/routine');
     };
 
     return (
@@ -58,7 +69,6 @@ export default function CreateRoutineScreen() {
         >
             <View style={[styles.container, { paddingTop: insets.top }]}>
                 <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-                    {/* Header */}
                     <View style={styles.header}>
                         <TouchableOpacity testID="create-routine-close" onPress={() => router.back()}>
                             <MaterialCommunityIcons name="close" size={28} color={Colors.textPrimary} />
@@ -67,13 +77,15 @@ export default function CreateRoutineScreen() {
                         <View style={{ width: 28 }} />
                     </View>
 
-                    {/* Icon Selection */}
                     <Text style={styles.label}>Choose Icon</Text>
                     <View style={styles.iconGrid} testID="create-routine-icons">
                         {ICONS.map((icon, i) => (
                             <TouchableOpacity
                                 key={i}
-                                style={[styles.iconOption, selectedIcon === i && { borderColor: icon.color, borderWidth: 2 }]}
+                                style={[
+                                    styles.iconOption,
+                                    selectedIcon === i && { borderColor: icon.color, borderWidth: 2 },
+                                ]}
                                 onPress={() => setSelectedIcon(i)}
                                 testID={`create-routine-icon-${i}`}
                             >
@@ -85,7 +97,6 @@ export default function CreateRoutineScreen() {
                         ))}
                     </View>
 
-                    {/* Form Fields */}
                     <Text style={styles.label}>Routine Name *</Text>
                     <TextInput
                         testID="create-routine-name"
@@ -127,7 +138,6 @@ export default function CreateRoutineScreen() {
                         multiline
                     />
 
-                    {/* Create Button */}
                     <TouchableOpacity
                         style={styles.createBtn}
                         testID="create-routine-submit"

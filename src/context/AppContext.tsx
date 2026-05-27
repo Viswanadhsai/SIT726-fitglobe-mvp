@@ -5,13 +5,15 @@ import React, {
   useEffect,
   useCallback,
 } from 'react';
-
 import { storage } from '@/src/utils/storage';
 
 export interface UserProfile {
   name: string;
   email: string;
   joinDate: string;
+  age?: string;
+  weight?: string;
+  height?: string;
 }
 
 export interface HydrationEntry {
@@ -56,12 +58,16 @@ const KEYS = {
   routinesDate: 'fg_routines_date',
   reminders: 'fg_reminders',
   history: 'fg_history',
+  auth: 'fg_auth',
 };
 
 const defaultProfile: UserProfile = {
   name: 'User',
   email: 'user@fitglobe.com',
   joinDate: new Date().toISOString().split('T')[0],
+  age: '',
+  weight: '',
+  height: '',
 };
 
 const defaultRoutines: Routine[] = [
@@ -107,13 +113,14 @@ interface AppContextType {
   todayEntries: HydrationEntry[];
   addWaterEntry: (amount: number) => Promise<void>;
   removeWaterEntry: (id: string) => Promise<void>;
+  resetHydration: () => Promise<void>;
 
   hydrationStreak: number;
 
   routines: Routine[];
   addRoutine: (routine: Omit<Routine, 'id' | 'completed'>) => Promise<void>;
   toggleRoutineComplete: (id: string) => Promise<void>;
-  deleteRoutine: (id: string) => Promise<void>;
+  removeRoutine: (id: string) => Promise<void>;
 
   reminders: Reminder[];
   toggleReminder: (id: string) => Promise<void>;
@@ -123,6 +130,8 @@ interface AppContextType {
   isLoading: boolean;
   greeting: string;
   todayWaterTotal: number;
+
+  logout: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -139,7 +148,6 @@ export function useApp() {
 
 async function loadJSON<T>(key: string, fallback: T): Promise<T> {
   const raw = await storage.getItem(key, '');
-
   if (!raw) return fallback;
 
   try {
@@ -159,50 +167,24 @@ function getToday(): string {
 
 function getGreeting(): string {
   const hour = new Date().getHours();
-
   if (hour < 12) return 'Good Morning';
   if (hour < 17) return 'Good Afternoon';
-
   return 'Good Evening';
 }
 
-export function AppProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
-
-  const [profile, setProfile] =
-    useState<UserProfile>(defaultProfile);
-
-  const [hydrationGoal, setHydrationGoalState] =
-    useState(2500);
-
-  const [todayEntries, setTodayEntries] = useState<
-    HydrationEntry[]
-  >([]);
-
-  const [hydrationStreak, setHydrationStreakState] =
-    useState(0);
-
-  const [routines, setRoutines] =
-    useState<Routine[]>(defaultRoutines);
-
-  const [reminders, setReminders] =
-    useState<Reminder[]>(defaultReminders);
-
-  const [history, setHistory] =
-    useState<DailySummary[]>([]);
+  const [profile, setProfile] = useState<UserProfile>(defaultProfile);
+  const [hydrationGoal, setHydrationGoalState] = useState(2500);
+  const [todayEntries, setTodayEntries] = useState<HydrationEntry[]>([]);
+  const [hydrationStreak, setHydrationStreakState] = useState(0);
+  const [routines, setRoutines] = useState<Routine[]>(defaultRoutines);
+  const [reminders, setReminders] = useState<Reminder[]>(defaultReminders);
+  const [history, setHistory] = useState<DailySummary[]>([]);
 
   const today = getToday();
-
   const greeting = getGreeting();
-
-  const todayWaterTotal = todayEntries.reduce(
-    (sum, e) => sum + e.amount,
-    0
-  );
+  const todayWaterTotal = todayEntries.reduce((sum, e) => sum + e.amount, 0);
 
   useEffect(() => {
     loadAllData();
@@ -212,36 +194,23 @@ export function AppProvider({
     try {
       const [p, h, r, rem, hist] = await Promise.all([
         loadJSON<UserProfile>(KEYS.profile, defaultProfile),
-
         loadJSON<HydrationData>(KEYS.hydration, {
           goal: 2500,
           todayDate: today,
           entries: [],
           streak: 0,
         }),
-
         loadJSON<Routine[]>(KEYS.routines, defaultRoutines),
-
-        loadJSON<Reminder[]>(
-          KEYS.reminders,
-          defaultReminders
-        ),
-
+        loadJSON<Reminder[]>(KEYS.reminders, defaultReminders),
         loadJSON<DailySummary[]>(KEYS.history, []),
       ]);
 
       setProfile(p || defaultProfile);
-
       setHydrationGoalState(h?.goal || 2500);
-
       setTodayEntries(h?.entries || []);
-
       setHydrationStreakState(h?.streak || 0);
-
       setRoutines(r || defaultRoutines);
-
       setReminders(rem || defaultReminders);
-
       setHistory(hist || []);
     } catch (error) {
       console.warn('Failed to load app data', error);
@@ -250,24 +219,17 @@ export function AppProvider({
     }
   }
 
-  const updateProfile = useCallback(
-    async (updates: Partial<UserProfile>) => {
-      const newProfile = {
-        ...profile,
-        ...updates,
-      };
-
-      setProfile(newProfile);
-
-      await saveJSON(KEYS.profile, newProfile);
-    },
-    [profile]
-  );
+  const updateProfile = useCallback(async (updates: Partial<UserProfile>) => {
+    setProfile((prev) => {
+      const newProfile = { ...prev, ...updates };
+      saveJSON(KEYS.profile, newProfile);
+      return newProfile;
+    });
+  }, []);
 
   const setHydrationGoal = useCallback(
     async (goal: number) => {
       setHydrationGoalState(goal);
-
       await saveJSON(KEYS.hydration, {
         goal,
         todayDate: today,
@@ -286,141 +248,148 @@ export function AppProvider({
         timestamp: new Date().toISOString(),
       };
 
-      const updatedEntries = [entry, ...todayEntries];
-
-      setTodayEntries(updatedEntries);
-
-      await saveJSON(KEYS.hydration, {
-        goal: hydrationGoal,
-        todayDate: today,
-        entries: updatedEntries,
-        streak: hydrationStreak,
+      setTodayEntries((prev) => {
+        const updatedEntries = [entry, ...prev];
+        saveJSON(KEYS.hydration, {
+          goal: hydrationGoal,
+          todayDate: today,
+          entries: updatedEntries,
+          streak: hydrationStreak,
+        });
+        return updatedEntries;
       });
     },
-    [
-      todayEntries,
-      hydrationGoal,
-      hydrationStreak,
-      today,
-    ]
+    [hydrationGoal, hydrationStreak, today]
   );
 
   const removeWaterEntry = useCallback(
     async (id: string) => {
-      const updatedEntries = todayEntries.filter(
-        (e) => e.id !== id
-      );
-
-      setTodayEntries(updatedEntries);
-
-      await saveJSON(KEYS.hydration, {
-        goal: hydrationGoal,
-        todayDate: today,
-        entries: updatedEntries,
-        streak: hydrationStreak,
+      setTodayEntries((prev) => {
+        const updatedEntries = prev.filter((e) => e.id !== id);
+        saveJSON(KEYS.hydration, {
+          goal: hydrationGoal,
+          todayDate: today,
+          entries: updatedEntries,
+          streak: hydrationStreak,
+        });
+        return updatedEntries;
       });
     },
-    [
-      todayEntries,
-      hydrationGoal,
-      hydrationStreak,
-      today,
-    ]
+    [hydrationGoal, hydrationStreak, today]
+  );
+
+  const resetHydration = useCallback(
+    async () => {
+      setTodayEntries([]);
+      setHydrationGoalState(2500);
+      setHydrationStreakState(0);
+
+      await saveJSON(KEYS.hydration, {
+        goal: 2500,
+        todayDate: today,
+        entries: [],
+        streak: 0,
+      });
+    },
+    [today]
   );
 
   const addRoutine = useCallback(
-    async (
-      routine: Omit<Routine, 'id' | 'completed'>
-    ) => {
+    async (routine: Omit<Routine, 'id' | 'completed'>) => {
       const newRoutine: Routine = {
         ...routine,
         id: Date.now().toString(),
         completed: false,
       };
 
-      const updatedRoutines = [
-        ...routines,
-        newRoutine,
-      ];
-
-      setRoutines(updatedRoutines);
-
-      await saveJSON(KEYS.routines, updatedRoutines);
+      setRoutines((prev) => {
+        const updatedRoutines = [...prev, newRoutine];
+        saveJSON(KEYS.routines, updatedRoutines);
+        return updatedRoutines;
+      });
     },
-    [routines]
+    []
   );
 
   const toggleRoutineComplete = useCallback(
     async (id: string) => {
-      const updatedRoutines = routines.map((r) =>
-        r.id === id
-          ? { ...r, completed: !r.completed }
-          : r
-      );
-
-      setRoutines(updatedRoutines);
-
-      await saveJSON(KEYS.routines, updatedRoutines);
+      setRoutines((prev) => {
+        const updatedRoutines = prev.map((r) =>
+          r.id === id ? { ...r, completed: !r.completed } : r
+        );
+        saveJSON(KEYS.routines, updatedRoutines);
+        return updatedRoutines;
+      });
     },
-    [routines]
+    []
   );
 
-  const deleteRoutine = useCallback(
+  const removeRoutine = useCallback(
     async (id: string) => {
-      const updatedRoutines = routines.filter(
-        (r) => r.id !== id
-      );
-
-      setRoutines(updatedRoutines);
-
-      await saveJSON(KEYS.routines, updatedRoutines);
+      setRoutines((prev) => {
+        const updatedRoutines = prev.filter((r) => r.id !== id);
+        saveJSON(KEYS.routines, updatedRoutines);
+        return updatedRoutines;
+      });
     },
-    [routines]
+    []
   );
 
   const toggleReminder = useCallback(
     async (id: string) => {
-      const updatedReminders = reminders.map((r) =>
-        r.id === id
-          ? { ...r, enabled: !r.enabled }
-          : r
-      );
-
-      setReminders(updatedReminders);
-
-      await saveJSON(KEYS.reminders, updatedReminders);
+      setReminders((prev) => {
+        const updatedReminders = prev.map((r) =>
+          r.id === id ? { ...r, enabled: !r.enabled } : r
+        );
+        saveJSON(KEYS.reminders, updatedReminders);
+        return updatedReminders;
+      });
     },
-    [reminders]
+    []
   );
+
+  const logout = useCallback(async () => {
+    await Promise.all([
+      storage.removeItem(KEYS.profile),
+      storage.removeItem(KEYS.hydration),
+      storage.removeItem(KEYS.routines),
+      storage.removeItem(KEYS.reminders),
+      storage.removeItem(KEYS.history),
+      storage.removeItem(KEYS.auth),
+    ]);
+
+    setProfile(defaultProfile);
+    setHydrationGoalState(2500);
+    setTodayEntries([]);
+    setHydrationStreakState(0);
+    setRoutines(defaultRoutines);
+    setReminders(defaultReminders);
+    setHistory([]);
+  }, []);
 
   return (
     <AppContext.Provider
       value={{
         profile,
         updateProfile,
-
         hydrationGoal,
         setHydrationGoal,
-
         todayEntries,
         addWaterEntry,
         removeWaterEntry,
-
+        resetHydration,
         hydrationStreak,
-
         routines,
         addRoutine,
         toggleRoutineComplete,
-        deleteRoutine,
-
+        removeRoutine,
         reminders,
         toggleReminder,
-
         history,
-
         isLoading,
         greeting,
         todayWaterTotal,
+        logout,
       }}
     >
       {children}

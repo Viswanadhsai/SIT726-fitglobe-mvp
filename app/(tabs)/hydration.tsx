@@ -1,5 +1,14 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Modal, Alert } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  Modal,
+  Alert,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -17,37 +26,61 @@ export default function HydrationScreen() {
     todayEntries,
     addWaterEntry,
     hydrationStreak,
+    resetHydration,
   } = useApp();
 
-  // SAFETY DEFAULTS
   const safeGoal = typeof hydrationGoal === 'number' ? hydrationGoal : 0;
   const safeTotal = typeof todayWaterTotal === 'number' ? todayWaterTotal : 0;
   const safeEntries = Array.isArray(todayEntries) ? todayEntries : [];
 
   const progress = safeGoal > 0 ? safeTotal / safeGoal : 0;
-  const percent = Math.round(progress * 100);
+  const percent = Math.min(100, Math.round(progress * 100));
+  const goalReached = safeGoal > 0 && safeTotal >= safeGoal;
 
   const [showCustom, setShowCustom] = useState(false);
   const [customAmount, setCustomAmount] = useState('');
+  const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
+  const [selectedAmount, setSelectedAmount] = useState<number | null>(null);
 
   const quickAmounts = [250, 500, 750, 1000];
   const quickLabels = ['250 ml', '500 ml', '750 ml', '1 L'];
   const quickIcons: Array<'cup-water' | 'cup-water' | 'bottle-soda-classic' | 'bottle-soda-classic'> =
     ['cup-water', 'cup-water', 'bottle-soda-classic', 'bottle-soda-classic'];
 
+  const visibleEntries = useMemo(() => safeEntries.slice(0, 6), [safeEntries]);
+
   const handleAddWater = (amount: number) => {
+    if (goalReached) {
+      Alert.alert('Goal achieved', 'You have already reached your target volume for today.');
+      return;
+    }
     if (amount > 0) addWaterEntry(amount);
   };
 
   const handleCustomSubmit = () => {
-    const amount = parseInt(customAmount);
+    const amount = parseInt(customAmount, 10);
+
+    if (goalReached) {
+      Alert.alert('Goal achieved', 'You have already reached your target volume for today.');
+      return;
+    }
+
     if (amount > 0) {
       addWaterEntry(amount);
+      setSelectedAmount(amount);
       setCustomAmount('');
       setShowCustom(false);
     } else {
       Alert.alert('Invalid Amount', 'Please enter a valid amount in ml.');
     }
+  };
+
+  const handleResetHydration = () => {
+    resetHydration();
+    setShowCustom(false);
+    setCustomAmount('');
+    setCheckedItems({});
+    setSelectedAmount(null);
   };
 
   const formatTime = (ts: string) => {
@@ -56,18 +89,27 @@ export default function HydrationScreen() {
   };
 
   const getInsightMessage = () => {
-    if (percent >= 100) return "You've reached your goal! Amazing!";
-    if (percent >= 75) return "Almost there! Keep it up to reach your goal.";
+    if (goalReached) return 'Goal achieved for the day.';
+    if (percent >= 75) return 'Almost there! Keep it up to reach your goal.';
     if (percent >= 50) return "Great job! You're on track. Keep it up to reach your goal.";
-    if (percent >= 25) return "Good start! Keep drinking water regularly.";
-    return "Time to hydrate! Start logging your water intake.";
+    if (percent >= 25) return 'Good start! Keep drinking water regularly.';
+    return 'Time to hydrate! Start logging your water intake.';
+  };
+
+  const toggleChecked = (id: string) => {
+    setCheckedItems((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }));
+  };
+
+  const handleViewAll = () => {
+    Alert.alert('View All', 'Wire this to your history screen route.');
   };
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-
-        {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()}>
             <MaterialCommunityIcons name="arrow-left" size={28} color={Colors.textPrimary} />
@@ -83,7 +125,6 @@ export default function HydrationScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Title */}
         <View style={styles.titleRow}>
           <View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -99,7 +140,6 @@ export default function HydrationScreen() {
           </View>
         </View>
 
-        {/* Goal & Progress */}
         <View style={styles.progressCard}>
           <View style={styles.progressRow}>
             <View>
@@ -114,24 +154,33 @@ export default function HydrationScreen() {
                 <Text style={styles.intakeUnit}> L</Text>
               </Text>
 
-              <Text style={styles.intakeGoal}>
-                of {(safeGoal / 1000).toFixed(1)} L goal
-              </Text>
+              <Text style={styles.intakeGoal}>of {(safeGoal / 1000).toFixed(1)} L goal</Text>
 
-              <Text style={[styles.intakePercent, { color: Colors.secondary }]}>
-                {percent}%
+              <Text
+                style={[
+                  styles.intakePercent,
+                  { color: goalReached ? Colors.primary : Colors.secondary },
+                ]}
+              >
+                {goalReached ? 'Goal achieved for the day' : `${percent}%`}
               </Text>
             </View>
 
             <View style={styles.ringWrapper}>
-              <ProgressRing size={150} strokeWidth={12} progress={progress} color={Colors.secondary}>
+              <ProgressRing
+                key={safeTotal}
+                size={150}
+                strokeWidth={12}
+                progress={Math.min(1, progress)}
+                color={Colors.secondary}
+              >
                 <View style={styles.ringInner}>
                   <MaterialCommunityIcons name="cup-water" size={32} color={Colors.secondary} />
                   <Text style={styles.ringText}>
                     {(safeTotal / 1000).toFixed(1)} / {(safeGoal / 1000).toFixed(1)} L
                   </Text>
-                  <Text style={[styles.ringPercent, { color: Colors.secondary }]}>
-                    {percent}% Completed
+                  <Text style={[styles.ringPercent, { color: goalReached ? Colors.primary : Colors.secondary }]}>
+                    {goalReached ? 'Goal achieved' : `${percent}% Completed`}
                   </Text>
                 </View>
               </ProgressRing>
@@ -139,16 +188,29 @@ export default function HydrationScreen() {
           </View>
         </View>
 
-        {/* Quick Add */}
-        <Text style={styles.sectionTitle}>Quick Add Water</Text>
+        <View style={styles.actionRow}>
+          <Text style={styles.sectionTitle}>Quick Add Water</Text>
+
+          <TouchableOpacity onPress={handleResetHydration} activeOpacity={0.75}>
+            <Text style={styles.resetText}>Reset</Text>
+          </TouchableOpacity>
+        </View>
 
         <View style={styles.quickGrid}>
           {quickAmounts.map((amount, i) => (
             <TouchableOpacity
               key={amount}
-              style={styles.quickBtn}
-              onPress={() => handleAddWater(amount)}
+              style={[
+                styles.quickBtn,
+                selectedAmount === amount && styles.quickBtnSelected,
+                goalReached && styles.disabledBtn,
+              ]}
+              onPress={() => {
+                setSelectedAmount((prev) => (prev === amount ? null : amount));
+                handleAddWater(amount);
+              }}
               activeOpacity={0.7}
+              disabled={goalReached}
             >
               <MaterialCommunityIcons name={quickIcons[i]} size={28} color={Colors.secondary} />
               <Text style={styles.quickLabel}>{quickLabels[i]}</Text>
@@ -156,45 +218,68 @@ export default function HydrationScreen() {
           ))}
 
           <TouchableOpacity
-            style={styles.quickBtn}
+            style={[styles.quickBtn, goalReached && styles.disabledBtn]}
             onPress={() => setShowCustom(true)}
             activeOpacity={0.7}
+            disabled={goalReached}
           >
             <MaterialCommunityIcons name="pencil" size={28} color={Colors.secondary} />
             <Text style={styles.quickLabel}>Custom</Text>
           </TouchableOpacity>
         </View>
 
-        {/* History */}
         <View style={styles.historyCard}>
           <View style={styles.historyHeader}>
             <Text style={styles.sectionTitle}>Hydration History</Text>
-            <Text style={styles.viewAll}>View All {'>'}</Text>
+
+            <TouchableOpacity onPress={handleViewAll} activeOpacity={0.7}>
+              <Text style={styles.viewAll}>View All {'>'}</Text>
+            </TouchableOpacity>
           </View>
 
-          {!Array.isArray(safeEntries) || safeEntries.length === 0 ? (
+          {visibleEntries.length === 0 ? (
             <Text style={styles.emptyText}>No entries yet today. Start tracking!</Text>
           ) : (
-            safeEntries.slice(0, 6).map((entry) => (
-              <View key={entry.id} style={styles.historyItem}>
-                <View style={[styles.entryIcon, { backgroundColor: Colors.iconBgBlue }]}>
-                  <MaterialCommunityIcons name="cup-water" size={20} color={Colors.secondary} />
-                </View>
+            visibleEntries.map((entry) => {
+              const isChecked = !!checkedItems[entry.id];
 
-                <View style={styles.entryInfo}>
-                  <Text style={styles.entryAmount}>{entry.amount} ml Water</Text>
-                  <Text style={styles.entryTime}>{formatTime(entry.timestamp)}</Text>
-                </View>
+              return (
+                <TouchableOpacity
+                  key={entry.id}
+                  style={styles.historyItem}
+                  activeOpacity={0.8}
+                  onPress={() => toggleChecked(entry.id)}
+                >
+                  <View style={[styles.entryIcon, { backgroundColor: Colors.iconBgBlue }]}>
+                    <MaterialCommunityIcons name="cup-water" size={20} color={Colors.secondary} />
+                  </View>
 
-                <View style={[styles.entryCheck, { backgroundColor: Colors.primary, borderColor: Colors.primary }]}>
-                  <MaterialCommunityIcons name="check" size={14} color={Colors.background} />
-                </View>
-              </View>
-            ))
+                  <View style={styles.entryInfo}>
+                    <Text style={styles.entryAmount}>{entry.amount} ml Water</Text>
+                    <Text style={styles.entryTime}>{formatTime(entry.timestamp)}</Text>
+                  </View>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.entryCheck,
+                      {
+                        backgroundColor: isChecked ? Colors.primary : 'transparent',
+                        borderColor: isChecked ? Colors.primary : Colors.border,
+                      },
+                    ]}
+                    onPress={() => toggleChecked(entry.id)}
+                    activeOpacity={0.8}
+                  >
+                    {isChecked ? (
+                      <MaterialCommunityIcons name="check" size={14} color={Colors.background} />
+                    ) : null}
+                  </TouchableOpacity>
+                </TouchableOpacity>
+              );
+            })
           )}
         </View>
 
-        {/* Insights & Streak */}
         <View style={styles.insightsRow}>
           <View style={styles.insightCard}>
             <View style={[styles.insightIcon, { backgroundColor: Colors.iconBgBlue }]}>
@@ -215,7 +300,6 @@ export default function HydrationScreen() {
         </View>
       </ScrollView>
 
-      {/* Custom Modal */}
       <Modal visible={showCustom} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
@@ -273,9 +357,13 @@ const styles = StyleSheet.create({
   ringInner: { alignItems: 'center' },
   ringText: { fontSize: 14, fontWeight: '700', color: Colors.textPrimary, marginTop: 4 },
   ringPercent: { fontSize: 10, fontWeight: '600', marginTop: 2 },
+  actionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { fontSize: 18, fontWeight: '700', color: Colors.textPrimary, marginBottom: 12 },
+  resetText: { fontSize: 13, fontWeight: '700', color: Colors.primary, marginBottom: 12 },
   quickGrid: { flexDirection: 'row', gap: 10, marginBottom: 20 },
   quickBtn: { flex: 1, backgroundColor: Colors.surface, borderRadius: 16, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: Colors.border },
+  quickBtnSelected: { borderColor: Colors.primary, backgroundColor: Colors.iconBgBlue },
+  disabledBtn: { opacity: 0.45 },
   quickLabel: { fontSize: 12, fontWeight: '600', color: Colors.textPrimary, marginTop: 6 },
   historyCard: { backgroundColor: Colors.surface, borderRadius: 20, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: Colors.border },
   historyHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
